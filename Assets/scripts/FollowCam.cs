@@ -1,34 +1,35 @@
-﻿using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
+﻿using UnityEngine;
 
+/// <summary>
+/// 대상의 X 좌표를 지정된 경계 안에서 부드럽게 따라가는 카메라입니다.
+/// </summary>
 public class FollowCam : MonoBehaviour
 {
-    public Transform target;
-    public float followSpeed = 20;
-    
-    // Start is called before the first frame update
-    void Start()
+    [SerializeField] private Transform _target;
+    [SerializeField] private float _smoothTime = 0.25f;
+    [SerializeField] private float _minX = -0.078f;
+    [SerializeField] private float _maxX = 66.7f;
+
+    private Vector3 _velocity;
+
+    public Transform Target => _target;
+
+    public void SetTarget(Transform target)
     {
-        
+        _target = target;
     }
 
-    // Update is called once per frame
-    void Update()
+    private void LateUpdate()
     {
-        Vector3 start = transform.position;
-        Vector3 pos = target.position;
+        if (_target == null)
+        {
+            return;
+        }
 
-        if (start.x < -0.078f) start.x = -0.078f;
-        if (start.x > 66.7f) start.x = 66.7f;
+        Vector3 current = transform.position;
+        float targetX = Mathf.Clamp(_target.position.x, _minX, _maxX);
+        Vector3 desired = new Vector3(targetX, current.y, current.z);
 
-        Vector3 end = Vector3.MoveTowards(start, pos, followSpeed * Time.deltaTime);
-
-        end.y = start.y;
-        end.z = start.z;
-        transform.position = end;
-
-//        GetComponent<tk2dCamera>().ZoomFactor -= Time.deltaTime * 0.5f;
-//        if (GetComponent<tk2dCamera>().ZoomFactor < 1.0f) GetComponent<tk2dCamera>().ZoomFactor = 1.0f;   
+        transform.position = Vector3.SmoothDamp(current, desired, ref _velocity, _smoothTime);
     }
 }
