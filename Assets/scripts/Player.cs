@@ -7,6 +7,8 @@ public class Player : MonoBehaviour, IPlayerContext
     [SerializeField] private float _moveSpeed = 6.0f;
     [SerializeField] private float _jumpForce = 500f;
     [SerializeField] private AudioClip _gunfireClip;
+    [SerializeField] private Bullet _bulletPrefab;
+    [SerializeField] private Vector2 _muzzleOffset = new Vector2(1.0f, 0.3f);
 
     private PlayerAnimator _animator;
     private PlayerMotor _motor;
@@ -36,7 +38,12 @@ public class Player : MonoBehaviour, IPlayerContext
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
         }
-        _weapon = new PlayerWeapon(_animator, new PlayerAudio(audioSource, _gunfireClip));
+        _weapon = new PlayerWeapon(
+            _animator,
+            new PlayerAudio(audioSource, _gunfireClip),
+            transform,
+            _bulletPrefab,
+            _muzzleOffset);
 
         Input = new UnityPlayerInput();
 
