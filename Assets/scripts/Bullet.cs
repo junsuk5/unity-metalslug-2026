@@ -40,11 +40,6 @@ public class Bullet : MonoBehaviour
             _targetTag = targetTag;
         }
 
-        if (_spriteRenderer == null)
-        {
-            _spriteRenderer = GetComponent<SpriteRenderer>();
-        }
-
         if (_spriteRenderer != null)
         {
             _spriteRenderer.flipX = _direction < 0f;

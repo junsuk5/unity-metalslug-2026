@@ -1,9 +1,10 @@
-﻿using UnityEngine;
+﻿using FSM;
+using UnityEngine;
 
 /// <summary>
 /// 감지 범위 안의 플레이어를 추적하고, 피격 시 사망 연출 후 사라지는 적입니다.
 /// </summary>
-public class Enemy : MonoBehaviour
+public class Enemy : MonoBehaviour, IEnemyContext
 {
     private static readonly int DieHash = Animator.StringToHash("die");
 
@@ -23,12 +24,24 @@ public class Enemy : MonoBehaviour
     private Collider2D _collider;
     private Rigidbody2D _rigidbody;
     private AudioSource _audioSource;
-    private bool _isActive;
-    private bool _isDead;
+    private StateMachine _stateMachine;
+    private float _currentDeltaTime;
 
-    public bool IsActive => _isActive;
-    public bool IsDead => _isDead;
+    public EnemyState IdleState { get; private set; }
+    public EnemyState ChaseState { get; private set; }
+    public EnemyState DeadState { get; private set; }
+
+    public bool IsActive => _stateMachine.CurrentState == ChaseState;
+    public bool IsDead => _stateMachine.CurrentState == DeadState;
     public float MoveSpeed => _moveSpeed;
+
+    public bool HasTarget => _target != null;
+
+    public bool IsTargetInDetectionRange =>
+        _target != null && Vector3.Distance(_target.position, transform.position) < _detectionRange;
+
+    public bool IsTargetWithinStopDistance =>
+        _target != null && Mathf.Abs(_target.position.x - transform.position.x) <= _stopDistance;
 
     private void Awake()
     {
@@ -37,6 +50,12 @@ public class Enemy : MonoBehaviour
         _collider = GetComponent<Collider2D>();
         _rigidbody = GetComponent<Rigidbody2D>();
         _audioSource = GetComponent<AudioSource>();
+
+        _stateMachine = new StateMachine();
+        IdleState = new EnemyIdleState(this);
+        ChaseState = new EnemyChaseState(this);
+        DeadState = new EnemyDeadState(this);
+        _stateMachine.Initialize(IdleState);
     }
 
     private void Start()
@@ -65,38 +84,24 @@ public class Enemy : MonoBehaviour
     }
 
     /// <summary>
-    /// 한 프레임 동안의 감지 및 추적 로직을 실행합니다.
+    /// 한 프레임 동안 현재 상태 로직을 실행합니다.
     /// </summary>
     public void Tick(float deltaTime)
     {
-        if (_isDead || _target == null)
-        {
-            return;
-        }
+        _currentDeltaTime = deltaTime;
+        _stateMachine.Update();
+    }
 
-        float distance = Vector3.Distance(_target.position, transform.position);
-        if (!_isActive)
+    public void MoveTowardsTarget()
+    {
+        if (_target == null)
         {
-            if (distance < _detectionRange)
-            {
-                _isActive = true;
-            }
             return;
         }
 
         float deltaX = _target.position.x - transform.position.x;
-        if (Mathf.Abs(deltaX) <= _stopDistance)
-        {
-            return;
-        }
-
         float direction = Mathf.Sign(deltaX);
-        transform.Translate(direction * _moveSpeed * deltaTime * Vector3.right);
-
-        if (_spriteRenderer == null)
-        {
-            _spriteRenderer = GetComponent<SpriteRenderer>();
-        }
+        transform.Translate(direction * _moveSpeed * _currentDeltaTime * Vector3.right);
 
         if (_spriteRenderer != null)
         {
@@ -105,31 +110,29 @@ public class Enemy : MonoBehaviour
         }
     }
 
+    public void ChangeState(EnemyState next)
+    {
+        _stateMachine.ChangeState(next);
+    }
+
     /// <summary>
-    /// 적을 사망 상태로 전환하고 연출을 재생한 뒤 제거합니다.
+    /// 적을 사망 상태로 전환합니다.
     /// </summary>
     public void Die()
     {
-        if (_isDead)
+        if (IsDead)
         {
             return;
         }
 
-        _isDead = true;
+        ChangeState(DeadState);
+    }
 
-        if (_collider == null)
-        {
-            _collider = GetComponent<Collider2D>();
-        }
-
+    public void PerformDeathEffects()
+    {
         if (_collider != null)
         {
             _collider.enabled = false;
-        }
-
-        if (_rigidbody == null)
-        {
-            _rigidbody = GetComponent<Rigidbody2D>();
         }
 
         if (_rigidbody != null)
@@ -150,10 +153,7 @@ public class Enemy : MonoBehaviour
             destroyDelay = Mathf.Max(destroyDelay, _deadClip.length);
         }
 
-        if (Application.isPlaying)
-        {
-            Destroy(gameObject, destroyDelay);
-        }
+        Destroy(gameObject, destroyDelay);
     }
 
     /// <summary>기존 호출 호환용 메서드입니다.</summary>
