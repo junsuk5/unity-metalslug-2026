@@ -75,9 +75,11 @@ public class EnemyTests
     }
 
     [Test]
-    public void 사망하면_콜라이더를_끄고_더_이상_이동하지_않는다()
+    public void 사망하면_콜라이더를_끄고_물리를_Kinematic으로_전환해_더_이상_이동하지_않는다()
     {
         BoxCollider2D collider = _enemyObject.GetComponent<BoxCollider2D>();
+        Rigidbody2D rigidbody = _enemyObject.AddComponent<Rigidbody2D>();
+        rigidbody.linearVelocity = new Vector2(3f, -2f);
         _targetObject.transform.position = new Vector3(5f, 0f, 0f);
 
         _enemy.Die();
@@ -85,6 +87,8 @@ public class EnemyTests
 
         Assert.IsTrue(_enemy.IsDead);
         Assert.IsFalse(collider.enabled);
+        Assert.AreEqual(Vector2.zero, rigidbody.linearVelocity);
+        Assert.AreEqual(RigidbodyType2D.Kinematic, rigidbody.bodyType);
         Assert.AreEqual(0f, _enemyObject.transform.position.x, 0.001f);
     }
 }

@@ -21,6 +21,7 @@ public class Enemy : MonoBehaviour
     private SpriteRenderer _spriteRenderer;
     private Animator _animator;
     private Collider2D _collider;
+    private Rigidbody2D _rigidbody;
     private AudioSource _audioSource;
     private bool _isActive;
     private bool _isDead;
@@ -34,6 +35,7 @@ public class Enemy : MonoBehaviour
         _spriteRenderer = GetComponent<SpriteRenderer>();
         _animator = GetComponent<Animator>();
         _collider = GetComponent<Collider2D>();
+        _rigidbody = GetComponent<Rigidbody2D>();
         _audioSource = GetComponent<AudioSource>();
     }
 
@@ -123,6 +125,17 @@ public class Enemy : MonoBehaviour
         if (_collider != null)
         {
             _collider.enabled = false;
+        }
+
+        if (_rigidbody == null)
+        {
+            _rigidbody = GetComponent<Rigidbody2D>();
+        }
+
+        if (_rigidbody != null)
+        {
+            _rigidbody.linearVelocity = Vector2.zero;
+            _rigidbody.bodyType = RigidbodyType2D.Kinematic;
         }
 
         if (_animator != null)
