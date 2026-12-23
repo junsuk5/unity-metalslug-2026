@@ -91,6 +91,11 @@ public class Enemy : MonoBehaviour
         float direction = Mathf.Sign(deltaX);
         transform.Translate(direction * _moveSpeed * deltaTime * Vector3.right);
 
+        if (_spriteRenderer == null)
+        {
+            _spriteRenderer = GetComponent<SpriteRenderer>();
+        }
+
         if (_spriteRenderer != null)
         {
             // b01.png 기본 방향이 왼쪽이므로 오른쪽 이동 시 flipX = true
@@ -109,6 +114,11 @@ public class Enemy : MonoBehaviour
         }
 
         _isDead = true;
+
+        if (_collider == null)
+        {
+            _collider = GetComponent<Collider2D>();
+        }
 
         if (_collider != null)
         {
